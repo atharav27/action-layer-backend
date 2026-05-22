@@ -1,0 +1,290 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── ENUMS ─────────────────────────────────────────────
+
+enum ContentType {
+  ARTICLE
+  VIDEO
+  PLAYLIST
+  PDF
+  AUDIO
+  BOOKMARK
+}
+
+enum ItemStatus {
+  UNREAD
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+enum PlanStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  PAUSED
+}
+
+enum UserRole {
+  CONSUMER // regular user — saves links, creates plans
+  CREATOR // can create short links, see dashboard
+}
+
+enum PlanVisibility {
+  PUBLIC
+  PRIVATE
+  TIMED
+}
+
+enum CreatorPlanStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TaskType {
+  WATCH
+  READ
+  PRACTICE
+  REFLECT
+  DOWNLOAD
+}
+
+// ─── TABLES ────────────────────────────────────────────
+
+model User {
+  id       String   @id @default(cuid())
+  email    String   @unique
+  password String
+  name     String?
+  role     UserRole @default(CONSUMER)
+
+  savedItems   SavedItem[]
+  shortLinks   ShortLink[]
+  creatorPlans CreatorPlan[]
+  enrollments  Enrollment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user")
+}
+
+model ShortLink {
+  id          String @id @default(cuid())
+  code        String @unique
+  originalUrl String
+
+  title       String?
+  description String?
+  thumbnail   String?
+  contentType ContentType @default(BOOKMARK)
+
+  customTitle       String?
+  customDescription String?
+
+  createdBy String?
+  user      User?   @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  tapCount Int @default(0)
+
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  saveCount     Int @default(0) // ← add this now
+  planCount     Int @default(0) // ← add this now
+  completeCount Int @default(0) // ← add this now
+
+  @@map("short_link")
+}
+
+model SavedItem {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  originalUrl  String
+  title        String?
+  description  String?
+  thumbnailUrl String?
+  contentType  ContentType @default(BOOKMARK)
+
+  source        String? // "share_sheet" | "clipboard" | "deep_link" | "manual"
+  shortLinkCode String?
+
+  category   String?
+  isFavorite Boolean @default(false)
+
+  status             ItemStatus @default(UNREAD)
+  isProcessed        Boolean    @default(false)
+  processingStatus   String?
+  processingError    String?
+  processingAttempts Int        @default(0)
+  processedAt        DateTime?
+
+  remindAt      DateTime?
+  reminderJobId String?
+
+  plan           Plan?
+  isPlanRequired Boolean?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("saved_item")
+}
+
+model Plan {
+  id          String    @id @default(cuid())
+  savedItemId String    @unique
+  savedItem   SavedItem @relation(fields: [savedItemId], references: [id], onDelete: Cascade)
+
+  userGoal        String
+  targetDays      Int
+  dailyMinutes    Int
+  experienceLevel String
+  extraContext    String?
+
+  planTitle           String
+  completionMilestone String
+
+  status      PlanStatus @default(NOT_STARTED)
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  days PlanDay[]
+
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  enrollment Enrollment? // link back to enrollment if this is a creator plan copy
+  planType   String      @default("PERSONAL") // "PERSONAL" | "CREATOR_ENROLLMENT"
+
+  @@map("plan")
+}
+
+model PlanDay {
+  id     String @id @default(cuid())
+  planId String
+  plan   Plan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  dayNumber   Int
+  title       String
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+
+  steps PlanStep[]
+
+  createdAt DateTime @default(now())
+
+  @@map("plan_day")
+}
+
+model PlanStep {
+  id        String  @id @default(cuid())
+  planDayId String
+  planDay   PlanDay @relation(fields: [planDayId], references: [id], onDelete: Cascade)
+
+  title            String
+  description      String
+  estimatedMinutes Int
+  isCompleted      Boolean   @default(false)
+  completedAt      DateTime?
+  userNote         String?
+
+  createdAt DateTime @default(now())
+
+  @@map("plan_step")
+}
+
+model CreatorPlan {
+  id        String @id @default(cuid())
+  creatorId String
+  creator   User   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  title               String
+  description         String?
+  coverImage          String?
+  category            String?
+  difficulty          String? // "Beginner" | "Intermediate" | "Advanced"
+  estimatedDays       Int
+  dailyMinutes        Int
+  completionMilestone String?
+
+  status     CreatorPlanStatus @default(DRAFT)
+  visibility PlanVisibility    @default(PUBLIC)
+  enrollBy   DateTime? // for TIMED visibility — enrollment closes after this
+
+  // Short link code for sharing
+  shareCode String? @unique
+
+  // Analytics counters
+  enrollCount   Int @default(0)
+  completeCount Int @default(0)
+
+  days        CreatorPlanDay[]
+  enrollments Enrollment[]
+
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("creator_plan")
+}
+
+model CreatorPlanDay {
+  id            String      @id @default(cuid())
+  creatorPlanId String
+  creatorPlan   CreatorPlan @relation(fields: [creatorPlanId], references: [id], onDelete: Cascade)
+
+  dayNumber Int
+  title     String
+
+  steps CreatorPlanStep[]
+
+  createdAt DateTime @default(now())
+
+  @@map("creator_plan_day")
+}
+
+model CreatorPlanStep {
+  id               String         @id @default(cuid())
+  creatorPlanDayId String
+  creatorPlanDay   CreatorPlanDay @relation(fields: [creatorPlanDayId], references: [id], onDelete: Cascade)
+
+  title            String
+  description      String?
+  taskType         TaskType @default(WATCH)
+  url              String? // optional link for WATCH / READ / DOWNLOAD tasks
+  actionPrompt     String? // what user should do — "Write 3 things you learned"
+  estimatedMinutes Int
+
+  createdAt DateTime @default(now())
+
+  @@map("creator_plan_step")
+}
+
+model Enrollment {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creatorPlanId String
+  creatorPlan   CreatorPlan @relation(fields: [creatorPlanId], references: [id], onDelete: Cascade)
+
+  // When user enrolls, a personal Plan copy is created for their progress
+  planId String? @unique
+  plan   Plan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  enrolledAt  DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, creatorPlanId]) // user can only enroll once per creator plan
+  @@map("enrollment")
+}
