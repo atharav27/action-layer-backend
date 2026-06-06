@@ -89,6 +89,7 @@ async function bootstrap() {
 
   logger.log(`Application listening on ${httpHost}:${port} [${env}]`);
   logger.log(`API base (v1)     ${origin}/api/v1`);
+  logger.log(`Database URL      ${configService.get<string>('database.url')}`);
   if (env !== AppEnvironment.PRODUCTION) {
     logger.log(`Swagger UI        ${origin}/api/docs`);
   }

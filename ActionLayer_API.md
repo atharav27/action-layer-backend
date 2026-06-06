@@ -1201,20 +1201,207 @@ Fallback behavior: if metadata fetch or Gemini detection fails, the short link i
 
 ---
 
+# 8. CREATOR PLANS
+
+> **Role:** Most routes require `CREATOR` in JWT (`role` claim). Refresh token after `upgrade-to-creator`.
+> **Public:** `GET /creator-plans/discover`, `GET /creator-plans/by-share-code/:code`
+
+---
+
+### POST /customer/auth/upgrade-to-creator
+**Description:** Self-serve upgrade from `CONSUMER` to `CREATOR`. Idempotent if already a creator.
+
+**Auth required:** Yes
+
+**Response `200`:**
+```json
+{
+  "data": {
+    "id": "clx123",
+    "email": "creator@example.com",
+    "name": "Alex",
+    "role": "CREATOR",
+    "message": "Upgraded to creator. Refresh your token to update JWT role."
+  }
+}
+```
+
+---
+
+### GET /creator-plans/discover
+**Description:** List published public creator plans (paginated).
+
+**Auth required:** No
+
+**Query:** `search`, `category`, `difficulty`, `sort` (`popular` | `newest` | `completion`), `page`, `limit`
+
+---
+
+### GET /creator-plans/by-share-code/:code
+**Description:** Resolve a published plan by share code (deep link `go.actionlayer.app/p/{code}`).
+
+**Auth required:** No
+
+---
+
+### POST /creator-plans
+**Description:** Create a draft creator plan.
+
+**Auth required:** Yes — `CREATOR` role
+
+**Request body:**
+```json
+{
+  "title": "30-Day NestJS Mastery",
+  "description": "From zero to production API",
+  "estimatedDays": 30,
+  "dailyMinutes": 45,
+  "difficulty": "Intermediate",
+  "visibility": "PUBLIC"
+}
+```
+
+---
+
+### GET /creator-plans
+**Description:** List all creator plans owned by the authenticated creator.
+
+**Auth required:** Yes — `CREATOR` role
+
+---
+
+### GET /creator-plans/:id
+**Description:** Get full creator plan with days and steps.
+
+**Auth required:** Yes — `CREATOR` role (owner only)
+
+---
+
+### PATCH /creator-plans/:id
+**Description:** Update draft or published plan metadata. Cannot change `estimatedDays` / `dailyMinutes` after publish.
+
+**Auth required:** Yes — `CREATOR` role
+
+---
+
+### DELETE /creator-plans/:id
+**Description:** Delete **draft** plans only.
+
+**Auth required:** Yes — `CREATOR` role
+
+**Errors:** `400` if plan is published (use archive instead)
+
+---
+
+### POST /creator-plans/:id/publish
+**Description:** Publish plan — requires ≥1 day with ≥1 step; generates `shareCode`.
+
+**Auth required:** Yes — `CREATOR` role
+
+---
+
+### POST /creator-plans/:id/archive
+**Description:** Archive plan; existing enrollments remain active.
+
+**Auth required:** Yes — `CREATOR` role
+
+---
+
+### GET /creator-plans/:id/analytics
+**Description:** Enrollment and per-day completion analytics for the creator.
+
+**Auth required:** Yes — `CREATOR` role
+
+---
+
+# 9. CREATOR PLAN BUILDER (Days & Steps)
+
+### POST /creator-plans/:planId/days
+**Auth required:** Yes — `CREATOR` role — parent plan must be `DRAFT`
+
+### PATCH /creator-plan-days/:id
+### DELETE /creator-plan-days/:id
+### POST /creator-plans/:planId/days/reorder
+
+**Body (reorder):** `{ "orderedIds": ["dayId1", "dayId2"] }`
+
+---
+
+### POST /creator-plan-days/:dayId/steps
+**Auth required:** Yes — `CREATOR` role — parent plan must be `DRAFT`
+
+**Request body:**
+```json
+{
+  "title": "Watch module intro",
+  "taskType": "WATCH",
+  "url": "https://www.youtube.com/watch?v=abc",
+  "estimatedMinutes": 15
+}
+```
+
+### PATCH /creator-plan-steps/:id
+### DELETE /creator-plan-steps/:id
+
+---
+
+# 10. ENROLLMENTS
+
+### POST /enrollments
+**Description:** Enroll in a published creator plan. Creates `SavedItem` + personal `Plan` copy (`planType: CREATOR_ENROLLMENT`).
+
+**Auth required:** Yes (any authenticated user)
+
+**Request body:**
+```json
+{
+  "creatorPlanId": "clxCreatorPlanId"
+}
+```
+
+**Errors:** `409` already enrolled — `400` draft / closed timed enrollment
+
+---
+
+### GET /enrollments
+**Description:** List current user's enrollments with plan progress summary.
+
+**Auth required:** Yes
+
+---
+
+### GET /enrollments/status/:creatorPlanId
+**Description:** Check if user is enrolled in a specific creator plan.
+
+**Auth required:** Yes
+
+---
+
+### DELETE /enrollments/:id
+**Description:** Unenroll — removes enrollment, personal plan copy, and saved item; decrements `enrollCount`.
+
+**Auth required:** Yes
+
+---
+
 # API Summary
 
 | Module | Count | Endpoints |
 |---|---|---|
-| Auth | 7 | register, login, refresh, me (GET/PATCH), password, delete account |
+| Auth | 8 | register, login, refresh, me (GET/PATCH), password, delete account, upgrade-to-creator |
 | Saved Items | 10 | save, from-shortlink, list, get, status, favorite, category, reminder, delete, categories |
 | Plans | 6 | preview, regenerate, save, get, status, delete |
 | Plan Steps | 3 | complete, uncomplete, note |
 | Plan Days | 3 | get, complete, uncomplete |
 | Short Links | 5 | create, resolve, redirect, list, delete |
+| Creator Plans | 10 | discover, by-share-code, CRUD, publish, archive, analytics |
+| Creator Plan Days | 4 | add, update, delete, reorder |
+| Creator Plan Steps | 3 | add, update, delete |
+| Enrollments | 4 | enroll, list, status, unenroll |
 | Notifications | 3 | save token, remove token, send (internal) |
 | Processing | 2 | metadata (internal), detect-type (internal) |
-| **Total** | **38** | |
+| **Total** | **58** | |
 
 ---
 
-*Last updated: April 2026 — ActionLayer V1*
+*Last updated: May 2026 — ActionLayer V1 (Phase 2 Creator System)*

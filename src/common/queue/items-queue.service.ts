@@ -42,13 +42,13 @@ export class ItemsQueueService implements OnModuleInit, OnModuleDestroy {
       this.configService.get<string>('queue.prefix') ?? 'actionlayer';
     const metadataQueueName =
       this.configService.get<string>('queue.metadataQueueName') ??
-      'items:metadata';
+      'items-metadata';
     const detectTypeQueueName =
       this.configService.get<string>('queue.detectTypeQueueName') ??
-      'items:detect-type';
+      'items-detect-type';
     const reminderQueueName =
       this.configService.get<string>('queue.reminderQueueName') ??
-      'items:reminder';
+      'items-reminder';
 
     const connection = this.connection as unknown as ConnectionOptions;
     const defaultJobOptions: JobsOptions = {

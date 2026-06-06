@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { PlanStatus } from '@prisma/client';
 
 import { DaysService } from './days.service';
+import { CreatorPlanCompletionService } from '../../common/creator-plan/creator-plan-completion.service';
 import { PrismaService } from '../../common/database/prisma.service';
 import { ShortLinkAnalyticsService } from '../shortlinks/shortlink-analytics.service';
 
@@ -33,6 +34,10 @@ describe('DaysService', () => {
     incrementCompleteCount: jest.fn(),
   };
 
+  const creatorPlanCompletionMock = {
+    onPlanCompleted: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     prismaMock.$transaction.mockImplementation(async (cb) => cb(prismaMock));
@@ -41,6 +46,10 @@ describe('DaysService', () => {
         DaysService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: ShortLinkAnalyticsService, useValue: shortLinkAnalyticsMock },
+        {
+          provide: CreatorPlanCompletionService,
+          useValue: creatorPlanCompletionMock,
+        },
       ],
     }).compile();
     service = moduleRef.get(DaysService);

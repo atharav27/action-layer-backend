@@ -13,6 +13,7 @@ import {
   UncompleteStepResponseDto,
 } from './dtos/step-response.dto';
 import { UpdateStepNoteDto } from './dtos/update-step-note.dto';
+import { CreatorPlanCompletionService } from '../../common/creator-plan/creator-plan-completion.service';
 import { PrismaService } from '../../common/database/prisma.service';
 import { ShortLinkAnalyticsService } from '../shortlinks/shortlink-analytics.service';
 
@@ -43,6 +44,7 @@ export class StepsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly shortLinkAnalyticsService: ShortLinkAnalyticsService,
+    private readonly creatorPlanCompletionService: CreatorPlanCompletionService,
   ) {}
 
   async complete(
@@ -111,6 +113,11 @@ export class StepsService {
             tx,
           );
         }
+
+        await this.creatorPlanCompletionService.onPlanCompleted(
+          step.planDay.planId,
+          tx,
+        );
       }
 
       return {

@@ -329,6 +329,20 @@ export class PlansService {
           },
         },
       },
+      // Present for CREATOR_ENROLLMENT plans; null for PERSONAL plans
+      sourceCreatorPlan: {
+        select: {
+          id: true,
+          title: true,
+          shareCode: true,
+          category: {
+            select: { name: true, slug: true, icon: true },
+          },
+          creator: {
+            select: { id: true, name: true },
+          },
+        },
+      },
     };
   }
 }

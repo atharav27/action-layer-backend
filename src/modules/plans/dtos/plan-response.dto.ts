@@ -2,6 +2,43 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PlanStatus } from '@prisma/client';
 import { Expose, Type } from 'class-transformer';
 
+export class SourceCreatorPlanCategoryDto {
+  @ApiProperty()
+  @Expose()
+  name: string;
+
+  @ApiProperty()
+  @Expose()
+  slug: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @Expose()
+  icon: string | null;
+}
+
+export class SourceCreatorPlanDto {
+  @ApiProperty()
+  @Expose()
+  id: string;
+
+  @ApiProperty()
+  @Expose()
+  title: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @Expose()
+  shareCode: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: () => SourceCreatorPlanCategoryDto })
+  @Type(() => SourceCreatorPlanCategoryDto)
+  @Expose()
+  category: SourceCreatorPlanCategoryDto | null;
+
+  @ApiProperty()
+  @Expose()
+  creator: { id: string; name: string | null };
+}
+
 export class PlanStepResponseDto {
   @ApiProperty()
   @Expose()
@@ -68,6 +105,10 @@ export class PlanResponseDto {
   @Expose()
   savedItemId: string;
 
+  @ApiProperty({ default: 'PERSONAL', description: 'PERSONAL or CREATOR_ENROLLMENT' })
+  @Expose()
+  planType: string;
+
   @ApiProperty()
   @Expose()
   userGoal: string;
@@ -112,6 +153,12 @@ export class PlanResponseDto {
   @Type(() => PlanDayResponseDto)
   @Expose()
   days: PlanDayResponseDto[];
+
+  /** Present only for CREATOR_ENROLLMENT plans; null for PERSONAL plans */
+  @ApiPropertyOptional({ nullable: true, type: () => SourceCreatorPlanDto })
+  @Type(() => SourceCreatorPlanDto)
+  @Expose()
+  sourceCreatorPlan: SourceCreatorPlanDto | null;
 
   @ApiProperty()
   @Expose()

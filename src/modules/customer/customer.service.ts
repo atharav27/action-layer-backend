@@ -239,6 +239,40 @@ export class CustomerService {
     });
   }
 
+  async upgradeToCreator(userId: string): Promise<{
+    id: string;
+    email: string;
+    name: string | null;
+    role: UserRole;
+    message: string;
+  }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true, role: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException('Invalid or expired token');
+    }
+
+    if (user.role === UserRole.CREATOR) {
+      return {
+        ...user,
+        message: 'Already a creator',
+      };
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { role: UserRole.CREATOR },
+      select: { id: true, email: true, name: true, role: true },
+    });
+
+    return {
+      ...updated,
+      message: 'Upgraded to creator. Refresh your token to update JWT role.',
+    };
+  }
+
   async deleteMe(userId: string): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {

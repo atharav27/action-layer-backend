@@ -246,4 +246,38 @@ describe('CustomerService', () => {
       UnauthorizedException,
     );
   });
+
+  it('upgradeToCreator upgrades consumer to creator', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'a@test.com',
+      name: 'Alex',
+      role: 'CONSUMER',
+    });
+    prismaMock.user.update.mockResolvedValue({
+      id: 'u1',
+      email: 'a@test.com',
+      name: 'Alex',
+      role: 'CREATOR',
+    });
+
+    const result = await service.upgradeToCreator('u1');
+
+    expect(result.role).toBe('CREATOR');
+    expect(result.message).toContain('Refresh');
+  });
+
+  it('upgradeToCreator is idempotent for existing creators', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'a@test.com',
+      name: 'Alex',
+      role: 'CREATOR',
+    });
+
+    const result = await service.upgradeToCreator('u1');
+
+    expect(result.message).toBe('Already a creator');
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
 });

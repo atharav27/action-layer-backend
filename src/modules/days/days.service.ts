@@ -10,6 +10,7 @@ import {
   DayDetailResponseDto,
   UncompleteDayResponseDto,
 } from './dtos/day-response.dto';
+import { CreatorPlanCompletionService } from '../../common/creator-plan/creator-plan-completion.service';
 import { PrismaService } from '../../common/database/prisma.service';
 import { ShortLinkAnalyticsService } from '../shortlinks/shortlink-analytics.service';
 
@@ -46,6 +47,7 @@ export class DaysService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly shortLinkAnalyticsService: ShortLinkAnalyticsService,
+    private readonly creatorPlanCompletionService: CreatorPlanCompletionService,
   ) {}
 
   async getOne(userId: string, dayId: string): Promise<DayDetailResponseDto> {
@@ -118,6 +120,11 @@ export class DaysService {
             tx,
           );
         }
+
+        await this.creatorPlanCompletionService.onPlanCompleted(
+          updatedDay.planId,
+          tx,
+        );
       }
 
       return {

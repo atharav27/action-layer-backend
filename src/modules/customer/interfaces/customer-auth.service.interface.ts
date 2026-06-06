@@ -1,4 +1,5 @@
 import { UserRole } from '@prisma/client';
+
 import { ChangePasswordDto } from '../dtos/change-password.dto';
 import { LoginDto } from '../dtos/login.dto';
 import { RegisterDto } from '../dtos/register.dto';
@@ -16,7 +17,9 @@ export interface ICustomerAuthService {
     refreshToken: string;
   }>;
   logout(userId: string): Promise<void>;
-  refresh(token: string): Promise<{ accessToken: string; refreshToken: string }>;
+  refresh(
+    token: string,
+  ): Promise<{ accessToken: string; refreshToken: string }>;
   getMe(userId: string): Promise<{
     id: string;
     email: string;
@@ -37,5 +40,11 @@ export interface ICustomerAuthService {
   }>;
   changePassword(userId: string, dto: ChangePasswordDto): Promise<void>;
   deleteMe(userId: string): Promise<void>;
+  upgradeToCreator(userId: string): Promise<{
+    id: string;
+    email: string;
+    name: string | null;
+    role: UserRole;
+    message: string;
+  }>;
 }
-

@@ -24,6 +24,7 @@ import { MeResponseDto } from './dtos/me-response.dto';
 import { RegisterDto } from './dtos/register.dto';
 import { UpdateMeResponseDto } from './dtos/update-me-response.dto';
 import { UpdateMeDto } from './dtos/update-me.dto';
+import { UpgradeToCreatorResponseDto } from './dtos/upgrade-to-creator-response.dto';
 import {
   CUSTOMER_AUTH_SERVICE,
   ICustomerAuthService,
@@ -40,6 +41,7 @@ type AuthenticatedRequest = Request & {
 };
 
 @ApiTags('Customer Auth')
+@UseGuards(JwtAccessGuard)
 @Controller({ path: 'customer', version: '1' })
 export class CustomerController {
   constructor(
@@ -134,7 +136,6 @@ export class CustomerController {
     summary: 'Get current authenticated user profile',
   })
   @DocResponse(LogoutResponseDto, HttpStatus.OK)
-  @UseGuards(JwtAccessGuard)
   @HttpCode(HttpStatus.OK)
   @Post('auth/logout')
   async logout(
@@ -157,6 +158,17 @@ export class CustomerController {
   @Get('auth/me')
   async getMe(@Req() req: AuthenticatedRequest) {
     return this.customerService.getMe(req.user.id);
+  }
+
+  @ApiOperation({
+    summary: 'Upgrade consumer account to creator role',
+    description:
+      'Self-serve V1 upgrade. Refresh tokens after upgrade so JWT includes role CREATOR.',
+  })
+  @DocResponse(UpgradeToCreatorResponseDto, HttpStatus.OK)
+  @Post('auth/upgrade-to-creator')
+  upgradeToCreator(@Req() req: AuthenticatedRequest) {
+    return this.customerService.upgradeToCreator(req.user.id);
   }
 
   @ApiOperation({

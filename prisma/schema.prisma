@@ -40,8 +40,12 @@ enum UserRole {
 
 enum PlanVisibility {
   PUBLIC
-  PRIVATE
-  TIMED
+  RESTRICTED
+}
+
+enum PlanAccessType {
+  FREE
+  PAID
 }
 
 enum CreatorPlanStatus {
@@ -167,6 +171,9 @@ model Plan {
   enrollment Enrollment? // link back to enrollment if this is a creator plan copy
   planType   String      @default("PERSONAL") // "PERSONAL" | "CREATOR_ENROLLMENT"
 
+  sourceCreatorPlanId String?
+  sourceCreatorPlan   CreatorPlan? @relation(fields: [sourceCreatorPlanId], references: [id], onDelete: SetNull)
+  
   @@map("plan")
 }
 
@@ -212,25 +219,40 @@ model CreatorPlan {
   title               String
   description         String?
   coverImage          String?
-  category            String?
-  difficulty          String? // "Beginner" | "Intermediate" | "Advanced"
+  difficulty          String?
   estimatedDays       Int
   dailyMinutes        Int
   completionMilestone String?
 
-  status     CreatorPlanStatus @default(DRAFT)
-  visibility PlanVisibility    @default(PUBLIC)
-  enrollBy   DateTime? // for TIMED visibility — enrollment closes after this
+  // Category — single, from predefined list
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
-  // Short link code for sharing
+  // Tags — multiple, creator-defined
+  tags CreatorPlanTag[]
+
+  // Access control
+  visibility PlanVisibility @default(PUBLIC)
+  accessType PlanAccessType @default(FREE)
+  price      Decimal?       // null if FREE — USD
+
+  // Status
+  status    CreatorPlanStatus @default(DRAFT)
+  enrollBy  DateTime?         // enrollment cutoff — works with any visibility
+
   shareCode String? @unique
 
-  // Analytics counters
-  enrollCount   Int @default(0)
-  completeCount Int @default(0)
+  // Analytics
+  enrollCount   Int   @default(0)
+  completeCount Int   @default(0)
+
+  // AI dropout analysis cache
+  dropoutAnalysis   Json?
+  dropoutAnalyzedAt DateTime?
 
   days        CreatorPlanDay[]
   enrollments Enrollment[]
+  planCopies  Plan[]           // enrollment copies that reference this creator plan
 
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
@@ -287,4 +309,38 @@ model Enrollment {
 
   @@unique([userId, creatorPlanId]) // user can only enroll once per creator plan
   @@map("enrollment")
+}
+
+model Category {
+  id    String  @id @default(cuid())
+  name  String  @unique  // "Fitness", "Coding"
+  slug  String  @unique  // "fitness", "coding"
+  icon  String?          // "💪" or icon name
+
+  creatorPlans CreatorPlan[]
+
+  createdAt DateTime @default(now())
+
+  @@map("category")
+}
+
+model Tag {
+  id   String @id @default(cuid())
+  name String @unique  // lowercase — "nestjs", "30-day"
+
+  plans CreatorPlanTag[]
+
+  @@map("tag")
+}
+
+// ADD THIS JOIN TABLE
+model CreatorPlanTag {
+  creatorPlanId String
+  tagId         String
+
+  creatorPlan CreatorPlan @relation(fields: [creatorPlanId], references: [id], onDelete: Cascade)
+  tag         Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([creatorPlanId, tagId])
+  @@map("creator_plan_tag")
 }
